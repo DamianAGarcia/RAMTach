@@ -32,6 +32,10 @@ Widgets only refresh every minute or so; the panel is live.
 
 ## Build it (about 5 minutes)
 
+**Using an AI coding agent?** Ask it to "set up RAM Watch". Claude Code picks up the
+`setup-ram-watch` skill automatically, and other agents are pointed to it by `AGENTS.md`.
+To do it yourself in one step once Xcode is ready: `scripts/install.sh`.
+
 You need a Mac with macOS 15 or newer and Xcode 16 or newer. A free Apple ID works for signing.
 
 ```bash
