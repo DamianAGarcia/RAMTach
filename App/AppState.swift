@@ -9,6 +9,8 @@ final class AppState: ObservableObject {
     @Published private(set) var groups: [ProcessGroup] = []
     @Published private(set) var ollamaRunning = false
     @Published private(set) var ollamaModels: [OllamaModel] = []
+    /// Ollama answered but its model list couldn't be read.
+    @Published private(set) var ollamaUnreadable = false
     @Published private(set) var lmStudioModels: [String] = []
     @Published private(set) var busy = false
     @Published var status: String?
@@ -85,12 +87,13 @@ final class AppState: ObservableObject {
         system = sys
         groups = procs
 
-        if let models = await OllamaClient.loadedModels() {
-            ollamaRunning = true
-            ollamaModels = models
-        } else {
-            ollamaRunning = false
-            ollamaModels = []
+        switch await OllamaClient.status() {
+        case .running(let models):
+            ollamaRunning = true; ollamaUnreadable = false; ollamaModels = models
+        case .unreadable:
+            ollamaRunning = true; ollamaUnreadable = true; ollamaModels = []
+        case .notRunning:
+            ollamaRunning = false; ollamaUnreadable = false; ollamaModels = []
         }
         lmStudioModels = lmStudioRunning ? await LMStudio.loadedModels() : []
 
@@ -125,23 +128,42 @@ final class AppState: ObservableObject {
     }
 
     func unloadOllama(_ model: OllamaModel) async {
-        await OllamaClient.unload(model.name)
-        show("Unloaded \(model.name) and cleared its context.")
+        let ok = await OllamaClient.unload(model.name)
+        show(ok ? "Unloaded \(model.name) and cleared its context."
+                : "Ollama didn't unload \(model.name). Is it still running?")
         scheduleRefresh()
     }
 
     func unloadLMStudio(_ id: String) async {
-        let ok = await LMStudio.unload(id)
-        show(ok ? "Unloaded \(id)." : "Couldn't reach LM Studio's lms tool.")
+        switch await LMStudio.unload(id) {
+        case .ok: show("Unloaded \(id).")
+        case .noCLI: show("LM Studio's lms tool isn't installed. Run ~/.lmstudio/bin/lms bootstrap once.")
+        case .failed: show("LM Studio couldn't unload \(id).")
+        }
         scheduleRefresh()
     }
 
     func quit(_ group: ProcessGroup, force: Bool) {
+        guard group.canQuit else {
+            show("\(group.name) is protected and can't be quit from RAM Watch.")
+            return
+        }
         if let path = group.bundlePath,
            let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == path }) {
             _ = force ? app.forceTerminate() : app.terminate()
         } else {
-            for pid in group.pids { kill(pid, force ? SIGKILL : SIGTERM) }
+            // Only signal pids that still run the same program we listed. If a process
+            // exited and macOS reused its pid since the last refresh, leave it alone.
+            let live = group.pids.filter { pid in
+                guard let seen = group.paths[pid] else { return false }
+                return MemoryProbe.executablePath(pid) == seen
+            }
+            guard !live.isEmpty else {
+                show("\(group.name) has already quit.")
+                scheduleRefresh()
+                return
+            }
+            for pid in live { kill(pid, force ? SIGKILL : SIGTERM) }
         }
         show(force ? "Force quit \(group.name)." : "Asked \(group.name) to quit.")
         scheduleRefresh()
@@ -177,7 +199,7 @@ final class AppState: ObservableObject {
         if ollamaRunning { count += await OllamaClient.unloadAll() }
         if lmStudioRunning {
             let lmCount = lmStudioModels.count
-            if await LMStudio.unload() { count += lmCount }
+            if await LMStudio.unload() == .ok { count += lmCount }
         }
         return count
     }

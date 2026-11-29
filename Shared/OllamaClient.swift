@@ -9,31 +9,42 @@ struct OllamaModel: Decodable, Identifiable, Hashable {
     var id: String { name }
 }
 
+enum OllamaStatus {
+    case notRunning
+    /// Ollama answered, but its reply couldn't be decoded (e.g. a changed API).
+    case unreadable
+    case running([OllamaModel])
+}
+
 enum OllamaClient {
     static let baseURL = URL(string: "http://127.0.0.1:11434")!
 
-    /// Returns nil when Ollama isn't running.
-    static func loadedModels() async -> [OllamaModel]? {
+    static func status() async -> OllamaStatus {
         struct Response: Decodable { let models: [OllamaModel]? }
         var request = URLRequest(url: baseURL.appending(path: "api/ps"))
         request.timeoutInterval = 1.5
         guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return (try? JSONDecoder().decode(Response.self, from: data))?.models ?? []
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return .notRunning }
+        guard let decoded = try? JSONDecoder().decode(Response.self, from: data) else { return .unreadable }
+        return .running(decoded.models ?? [])
     }
 
     /// Setting keep_alive to 0 tells Ollama to evict the model immediately.
-    static func unload(_ name: String) async {
+    /// Returns true if Ollama accepted the request.
+    @discardableResult
+    static func unload(_ name: String) async -> Bool {
         let body: [String: Any] = ["model": name, "keep_alive": 0]
-        if await post("api/generate", body) { return }
-        _ = await post("api/embed", body)   // embedding-only models reject /generate
+        if await post("api/generate", body) { return true }
+        return await post("api/embed", body)   // embedding-only models reject /generate
     }
 
+    /// Unloads every loaded model and returns how many unloads Ollama accepted.
     @discardableResult
     static func unloadAll() async -> Int {
-        let models = await loadedModels() ?? []
-        for model in models { await unload(model.name) }
-        return models.count
+        guard case .running(let models) = await status() else { return 0 }
+        var unloaded = 0
+        for model in models where await unload(model.name) { unloaded += 1 }
+        return unloaded
     }
 
     private static func post(_ path: String, _ body: [String: Any]) async -> Bool {

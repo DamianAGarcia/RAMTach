@@ -21,10 +21,23 @@ struct ProcessGroup: Identifiable {
     let name: String
     var bytes: UInt64
     var pids: [pid_t]
+    /// Executable path of each pid when it was seen, so a quit can check the pid
+    /// still belongs to the same program (pids get reused).
+    var paths: [pid_t: String] = [:]
     let isAI: Bool
     let bundlePath: String?
-    let isSystem: Bool
+    /// True if any process in the group lives in a system location.
+    var isSystem: Bool
     var id: String { name }
+
+    private static let protectedNames: Set<String> = [
+        "Finder", "Dock", "WindowServer", "WindowServer (display)", "loginwindow",
+        "SystemUIServer", "ControlCenter", "RAM Watch",
+    ]
+
+    /// Whether RAM Watch will quit this group at all. Enforced in AppState.quit too,
+    /// not just by hiding buttons.
+    var canQuit: Bool { !isSystem && !Self.protectedNames.contains(name) }
 }
 
 enum AIKeywords {
@@ -107,7 +120,9 @@ enum MemoryProbe {
         var level: Int32 = 1
         var levelSize = MemoryLayout<Int32>.size
         if sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &levelSize, nil, 0) == 0 {
-            result.pressure = level >= 4 ? .critical : (level == 2 ? .warning : .normal)
+            // macOS reports 1 (normal), 2 (warning) and 4 (critical). Treat anything
+            // in between as a warning rather than silently calling it normal.
+            result.pressure = level >= 4 ? .critical : (level >= 2 ? .warning : .normal)
         }
         return result
     }
@@ -133,13 +148,13 @@ enum MemoryProbe {
                 let isAI = aiKeywords.contains { keyword in
                     keyword.count <= 3 ? lower == keyword : lower.contains(keyword)
                 }
-                let isSystem = path.hasPrefix("/System/") || path.hasPrefix("/usr/libexec/")
-                    || path.hasPrefix("/usr/sbin/") || path.hasPrefix("/sbin/")
                 groups[name] = ProcessGroup(name: name, bytes: 0, pids: [], isAI: isAI,
-                                            bundlePath: bundle, isSystem: isSystem)
+                                            bundlePath: bundle, isSystem: false)
             }
             groups[name]!.bytes += footprint
             groups[name]!.pids.append(pid)
+            groups[name]!.paths[pid] = path
+            if isSystemPath(path) { groups[name]!.isSystem = true }
         }
         return groups.values.sorted { $0.bytes > $1.bytes }
     }
@@ -156,7 +171,12 @@ enum MemoryProbe {
         return result == 0 ? info.ri_phys_footprint : nil
     }
 
-    private static func executablePath(_ pid: pid_t) -> String {
+    static func isSystemPath(_ path: String) -> Bool {
+        path.hasPrefix("/System/") || path.hasPrefix("/usr/libexec/")
+            || path.hasPrefix("/usr/sbin/") || path.hasPrefix("/sbin/")
+    }
+
+    static func executablePath(_ pid: pid_t) -> String {
         var buffer = [CChar](repeating: 0, count: 4096)
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         return length > 0 ? String(cString: buffer) : ""

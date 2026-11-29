@@ -73,7 +73,9 @@ struct DashboardView: View {
             }
 
             if state.ollamaRunning {
-                if state.ollamaModels.isEmpty {
+                if state.ollamaUnreadable {
+                    note("Ollama is running, but its model list couldn't be read.")
+                } else if state.ollamaModels.isEmpty {
                     note("Ollama is running, no models loaded.")
                 }
                 ForEach(state.ollamaModels) { model in
@@ -198,13 +200,10 @@ struct AppRow: View {
     let tint: Color
     let onQuit: (Bool) -> Void
 
-    private static let protected: Set<String> = [
-        "Finder", "Dock", "WindowServer", "loginwindow", "SystemUIServer", "ControlCenter", "RAM Watch",
-    ]
     /// Quit only from the right-click menu, so a stray click can't end your work
     /// (quitting Claude Code would end its running sessions).
     private static let menuOnly: Set<String> = [FriendlyNames.claudeCode]
-    private var canQuit: Bool { !group.isSystem && !Self.protected.contains(group.name) }
+    private var canQuit: Bool { group.canQuit }
     private var showsQuitButton: Bool { canQuit && !Self.menuOnly.contains(group.name) }
 
     var body: some View {

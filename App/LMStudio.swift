@@ -21,11 +21,13 @@ enum LMStudio {
         return decoded.data.filter { $0.state == "loaded" }.map(\.id)
     }
 
+    enum UnloadResult { case ok, noCLI, failed }
+
     @discardableResult
-    static func unload(_ identifier: String? = nil) async -> Bool {
-        guard let cli = cliPath else { return false }
+    static func unload(_ identifier: String? = nil) async -> UnloadResult {
+        guard let cli = cliPath else { return .noCLI }
         let args = identifier.map { ["unload", $0] } ?? ["unload", "--all"]
-        return await Shell.run(cli, args) == 0
+        return await Shell.run(cli, args) == 0 ? .ok : .failed
     }
 }
 
