@@ -39,6 +39,39 @@ enum AIKeywords {
     }
 }
 
+/// Turns cryptic process names into something a person recognizes.
+enum FriendlyNames {
+    static let claudeCode = "Claude Code"
+
+    private static let known: [String: String] = [
+        "com.apple.WebKit.WebContent": "Web content (Safari, Mail…)",
+        "com.apple.WebKit.GPU": "Web graphics (Safari, Mail…)",
+        "com.apple.WebKit.Networking": "Web networking (Safari, Mail…)",
+        "MTLCompilerService": "Graphics shader compiler",
+        "WindowServer": "WindowServer (display)",
+        "NotificationCenter": "Notification Center",
+        "chronod": "Widgets (chronod)",
+        "mds_stores": "Spotlight indexing",
+        "mds": "Spotlight indexing",
+        "mdworker_shared": "Spotlight indexing",
+        "photoanalysisd": "Photos analysis",
+        "mediaanalysisd": "Media analysis",
+        "backupd": "Time Machine",
+        "softwareupdated": "Software Update",
+        "com.apple.appkit.xpc.openAndSavePanelService": "Open & Save dialog",
+    ]
+
+    static func display(_ raw: String, path: String) -> String {
+        // Claude Code's CLI: bundled by the Claude app (…/claude-code/<version>/…/claude.app)
+        // or installed on its own (~/.local/bin/claude, ~/.local/share/claude/versions/…).
+        if raw.lowercased() == "claude",
+           path.contains("/claude-code/") || path.contains("/.local/") || !path.contains(".app/") {
+            return claudeCode
+        }
+        return known[raw] ?? raw
+    }
+}
+
 enum MemoryProbe {
     private static let host = mach_host_self()
 
@@ -91,7 +124,8 @@ enum MemoryProbe {
         for pid in pids.prefix(Int(max(found, 0))) where pid > 0 {
             guard let footprint = physFootprint(pid), footprint > 0 else { continue }
             let path = executablePath(pid)
-            let (name, bundle) = groupName(for: path)
+            let (rawName, bundle) = groupName(for: path)
+            let name = FriendlyNames.display(rawName, path: path)
             guard !name.isEmpty else { continue }
 
             if groups[name] == nil {

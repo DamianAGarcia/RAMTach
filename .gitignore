@@ -13,3 +13,6 @@ Widget/RAMWatchWidget.entitlements
 xcuserdata/
 *.xcuserstate
 .DS_Store
+
+# Your own copy of project.yml with your Team ID and bundle IDs
+project.local.yml

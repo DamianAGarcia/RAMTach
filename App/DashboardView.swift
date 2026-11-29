@@ -201,7 +201,11 @@ struct AppRow: View {
     private static let protected: Set<String> = [
         "Finder", "Dock", "WindowServer", "loginwindow", "SystemUIServer", "ControlCenter", "RAM Watch",
     ]
+    /// Quit only from the right-click menu, so a stray click can't end your work
+    /// (quitting Claude Code would end its running sessions).
+    private static let menuOnly: Set<String> = [FriendlyNames.claudeCode]
     private var canQuit: Bool { !group.isSystem && !Self.protected.contains(group.name) }
+    private var showsQuitButton: Bool { canQuit && !Self.menuOnly.contains(group.name) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -218,7 +222,7 @@ struct AppRow: View {
                 }
                 .frame(height: 3)
             }
-            if canQuit {
+            if showsQuitButton {
                 Button { onQuit(false) } label: { Image(systemName: "xmark.circle") }
                     .buttonStyle(.borderless)
                     .help("Quit \(group.name). Right-click for Force Quit.")
