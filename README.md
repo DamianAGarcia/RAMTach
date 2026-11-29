@@ -3,6 +3,10 @@
 A small macOS app for keeping an eye on memory while you run local AI models. Everything stays
 on your Mac: it only talks to `localhost` and makes no network requests to the outside world.
 
+<img width="1629" height="961" alt="image" src="https://github.com/user-attachments/assets/884bf56c-9d8f-4d2b-9069-f83caf7df1b7" />
+
+
+
 ## What it does
 
 **Menu bar.** Shows memory pressure and % of RAM in use. Click it to open the dashboard:
