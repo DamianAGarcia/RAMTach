@@ -1,0 +1,63 @@
+# Generate the Xcode project with:  brew install xcodegen && xcodegen generate
+# Change "com.yourname" below to anything unique to you (e.g. com.janedoe).
+name: RAMWatch
+options:
+  bundleIdPrefix: com.yourname
+  deploymentTarget:
+    macOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""          # paste your Team ID here, or pick it in Xcode
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    APP_GROUP_ID: "$(TeamIdentifierPrefix)com.yourname.ramwatch"
+
+targets:
+  RAMWatch:
+    type: application
+    platform: macOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: RAM Watch
+        LSUIElement: true                 # menu bar app, no Dock icon
+        AppGroupID: $(APP_GROUP_ID)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true   # talk to Ollama / LM Studio on localhost
+    entitlements:
+      path: App/RAMWatch.entitlements
+      properties:
+        com.apple.security.app-sandbox: false   # needed to read other apps' memory
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    dependencies:
+      - target: RAMWatchWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.ramwatch
+        PRODUCT_NAME: RAM Watch
+
+  RAMWatchWidget:
+    type: app-extension
+    platform: macOS
+    sources: [Widget, Shared]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: RAM Watch
+        AppGroupID: $(APP_GROUP_ID)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/RAMWatchWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true    # widgets must be sandboxed
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        com.apple.security.network.client: true # lets the widget's button unload Ollama models
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.ramwatch.widget
