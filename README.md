@@ -47,8 +47,8 @@ You need a Mac with macOS 15 or newer and Xcode 16 or newer. A free Apple ID wor
 
 ```bash
 brew install xcodegen
-git clone https://github.com/DamianAGarcia/RAMWatch.git
-cd RAMWatch
+git clone https://github.com/DamianAGarcia/RAMTach.git
+cd RAMTach
 # optional: copy project.yml to project.local.yml (git ignores it), put your Team ID and a
 # unique bundle prefix in the copy, and generate from it so you never re-pick your Team:
 #   xcodegen generate --spec project.local.yml
