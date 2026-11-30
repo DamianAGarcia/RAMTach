@@ -127,12 +127,6 @@ by its process name under Settings → AI app names.
 - **Widget blank or says "Open RAMTach":** the menu bar app must be running. If it stays blank,
   check that both targets list the same App Group in *Signing & Capabilities*.
 
-## Renamed from RAM Watch
-
-Bundle IDs and the App Group are unchanged, so an existing install
-keeps its settings, widget and Launch at login. `scripts/install.sh` removes the old
-`/Applications/RAM Watch.app`.
-
 ## Files
 
 ```
