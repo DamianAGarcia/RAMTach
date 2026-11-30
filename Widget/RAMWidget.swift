@@ -9,6 +9,9 @@ struct RAMEntry: TimelineEntry {
     let date: Date
     let snapshot: MemorySnapshot
     let isPlaceholder: Bool
+
+    /// Seconds after which a snapshot means the menu bar app has stopped updating.
+    static let staleAfter: TimeInterval = 600
 }
 
 struct RAMProvider: TimelineProvider {
@@ -21,7 +24,15 @@ struct RAMProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RAMEntry>) -> Void) {
-        completion(Timeline(entries: [current(preview: false)], policy: .after(.now.addingTimeInterval(300))))
+        let now = current(preview: false)
+        var entries = [now]
+        // If the app stops sending data, flip to "Open RAM Watch" right when the snapshot
+        // turns stale instead of waiting for the next 5-minute reload.
+        let staleAt = now.snapshot.date.addingTimeInterval(RAMEntry.staleAfter)
+        if !now.isPlaceholder, staleAt > now.date {
+            entries.append(RAMEntry(date: staleAt, snapshot: now.snapshot, isPlaceholder: false))
+        }
+        completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(300))))
     }
 
     private func current(preview: Bool) -> RAMEntry {
@@ -36,7 +47,8 @@ struct RAMWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: RAMEntry
     private var s: MemorySnapshot { entry.snapshot }
-    private var isStale: Bool { Date().timeIntervalSince(s.date) > 600 }
+    // Uses the entry's date (not the clock) so the scheduled stale entry renders as stale.
+    private var isStale: Bool { entry.date.timeIntervalSince(s.date) >= RAMEntry.staleAfter }
 
     var body: some View {
         Group {

@@ -74,13 +74,18 @@ struct DashboardView: View {
 
             if state.ollamaRunning {
                 if state.ollamaUnreadable {
-                    note("Ollama is running, but its model list couldn't be read.")
+                    note("Ollama is running, but its model list couldn't be fully read.")
                 } else if state.ollamaModels.isEmpty {
                     note("Ollama is running, no models loaded.")
                 }
                 ForEach(state.ollamaModels) { model in
                     modelRow(name: model.name, detail: "Ollama · \(formatBytes(model.size))") {
-                        Task { await state.unloadOllama(model) }
+                        Task { await state.unloadOllama(model.name) }
+                    }
+                }
+                ForEach(state.ollamaUnreadableNames, id: \.self) { name in
+                    modelRow(name: name, detail: "Ollama · size unknown") {
+                        Task { await state.unloadOllama(name) }
                     }
                 }
             }

@@ -9,8 +9,10 @@ final class AppState: ObservableObject {
     @Published private(set) var groups: [ProcessGroup] = []
     @Published private(set) var ollamaRunning = false
     @Published private(set) var ollamaModels: [OllamaModel] = []
-    /// Ollama answered but its model list couldn't be read.
+    /// Ollama answered but its model list couldn't be fully read.
     @Published private(set) var ollamaUnreadable = false
+    /// Model names picked out of an unreadable reply (no sizes), so they can still be unloaded.
+    @Published private(set) var ollamaUnreadableNames: [String] = []
     @Published private(set) var lmStudioModels: [String] = []
     @Published private(set) var busy = false
     @Published var status: String?
@@ -23,7 +25,9 @@ final class AppState: ObservableObject {
     var aiGroups: [ProcessGroup] { groups.filter(\.isAI) }
     var otherGroups: [ProcessGroup] { groups.filter { !$0.isAI } }
     var aiBytes: UInt64 { aiGroups.reduce(0) { $0 + $1.bytes } }
-    var hasLoadedModels: Bool { !ollamaModels.isEmpty || !lmStudioModels.isEmpty }
+    var hasLoadedModels: Bool {
+        !ollamaModels.isEmpty || !ollamaUnreadableNames.isEmpty || !lmStudioModels.isEmpty
+    }
     var lmStudioRunning: Bool { groups.contains { $0.name.lowercased().contains("lm studio") } }
 
     private let defaults = UserDefaults.standard
@@ -90,10 +94,13 @@ final class AppState: ObservableObject {
         switch await OllamaClient.status() {
         case .running(let models):
             ollamaRunning = true; ollamaUnreadable = false; ollamaModels = models
-        case .unreadable:
+            ollamaUnreadableNames = []
+        case .unreadable(let names):
             ollamaRunning = true; ollamaUnreadable = true; ollamaModels = []
+            ollamaUnreadableNames = names
         case .notRunning:
             ollamaRunning = false; ollamaUnreadable = false; ollamaModels = []
+            ollamaUnreadableNames = []
         }
         lmStudioModels = lmStudioRunning ? await LMStudio.loadedModels() : []
 
@@ -127,10 +134,10 @@ final class AppState: ObservableObject {
         scheduleRefresh()
     }
 
-    func unloadOllama(_ model: OllamaModel) async {
-        let ok = await OllamaClient.unload(model.name)
-        show(ok ? "Unloaded \(model.name) and cleared its context."
-                : "Ollama didn't unload \(model.name). Is it still running?")
+    func unloadOllama(_ name: String) async {
+        let ok = await OllamaClient.unload(name)
+        show(ok ? "Unloaded \(name) and cleared its context."
+                : "Ollama didn't unload \(name). Is it still running?")
         scheduleRefresh()
     }
 
@@ -150,7 +157,12 @@ final class AppState: ObservableObject {
         }
         if let path = group.bundlePath,
            let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == path }) {
-            _ = force ? app.forceTerminate() : app.terminate()
+            // false means macOS didn't deliver the request (e.g. the app already quit).
+            guard force ? app.forceTerminate() : app.terminate() else {
+                show("\(group.name) didn't accept the quit request.")
+                scheduleRefresh()
+                return
+            }
         } else {
             // Only signal pids that still run the same program we listed. If a process
             // exited and macOS reused its pid since the last refresh, leave it alone.
@@ -198,8 +210,12 @@ final class AppState: ObservableObject {
         var count = 0
         if ollamaRunning { count += await OllamaClient.unloadAll() }
         if lmStudioRunning {
-            let lmCount = lmStudioModels.count
-            if await LMStudio.unload() == .ok { count += lmCount }
+            // Count what actually left: compare the loaded list before and after.
+            let before = Set(lmStudioModels)
+            if await LMStudio.unload() == .ok {
+                let after = Set(await LMStudio.loadedModels())
+                count += before.subtracting(after).count
+            }
         }
         return count
     }
@@ -235,7 +251,7 @@ final class AppState: ObservableObject {
         SharedStore.save(MemorySnapshot(
             date: .now, totalBytes: system.total, usedBytes: system.used,
             swapUsedBytes: system.swapUsed, pressure: system.pressure, aiBytes: aiBytes,
-            topApps: Array(top), loadedModels: ollamaModels.map(\.name) + lmStudioModels))
+            topApps: Array(top), loadedModels: ollamaModels.map(\.name) + ollamaUnreadableNames + lmStudioModels))
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
