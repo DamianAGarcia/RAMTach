@@ -1,13 +1,17 @@
 # RAMTach
 
-A tachometer for your Mac's memory. Local AI models are the gas pedal: they push RAM toward
-redline. RAMTach shows how hard you're revving and lets you ease off before your Mac stalls.
+**RAMTach is a free, open-source macOS menu bar app and desktop widget that shows how much RAM
+your local AI models use (Ollama, LM Studio, MLX, llama.cpp) and unloads them before your Mac
+freezes.**
 
-A small macOS app for keeping an eye on memory while you run local AI models. Everything stays
-on your Mac: it only talks to `localhost` and makes no network requests to the outside world.
+Think of it as a tachometer for your Mac's memory. Local AI models are the gas pedal: they push
+RAM toward redline. RAMTach shows how hard you're revving and lets you ease off before your Mac
+stalls. Everything stays on your Mac: it only talks to `localhost` and makes no network requests
+to the outside world.
 
-<img width="1638" height="961" alt="image" src="https://github.com/user-attachments/assets/df34e43d-3d93-4544-85d7-55000a3107b8" />
+<img width="1638" height="961" alt="RAMTach menu bar dashboard and desktop widget on macOS" src="https://github.com/user-attachments/assets/df34e43d-3d93-4544-85d7-55000a3107b8" />
 
+Works on macOS 15 or newer. Formerly called **RAM Watch**.
 
 ## What it does
 
@@ -27,15 +31,11 @@ on your Mac: it only talks to `localhost` and makes no network requests to the o
 *critical* memory pressure, RAMTach unloads AI models automatically and sends a notification.
 This stops a big model from freezing your Mac.
 
-**Desktop widget** (small / medium / large). Shows a tachometer dial (needle, redline zone, orange AI arc), the AI share, top apps, and an
-**Unload AI** button that works right from the desktop.
+**Desktop widget** (small / medium / large). Shows a tachometer dial (needle, redline zone, orange AI arc),
+the AI share, top apps, and an **Unload AI** button that works right from the desktop.
 
 **Live panel.** A small window that floats above your other windows and updates every 3 seconds.
 Widgets only refresh every minute or so; the panel is live.
-
-**Renamed from RAM Watch.** Bundle IDs and the App Group are unchanged, so an existing install
-keeps its settings, widget and Launch at login. `scripts/install.sh` removes the old
-`/Applications/RAM Watch.app`.
 
 ## Build it (about 5 minutes)
 
@@ -78,6 +78,40 @@ To keep a copy outside Xcode: *Product → Archive → Distribute App → Custom
 With just the Command Line Tools (`xcode-select --install`), `./build-cli.sh` builds the menu bar
 app (without the widget) into `build/RAMTach.app`. Widgets need full Xcode and a signing team.
 
+## FAQ
+
+**Why does my Mac freeze or slow down when running Ollama or LM Studio?**
+A loaded model sits in RAM, and on Apple Silicon it shares that memory with every other app.
+A big model plus a long context (KV cache) can push your Mac into heavy swapping, and then
+everything stalls. RAMTach shows when you're near that point and unloads models before you
+hit it.
+
+**How much RAM does a local model use?**
+Roughly the size of the model file, plus extra for the context window. Longer contexts use
+more. RAMTach shows the real number for each loaded model and app, using the same figure as
+Activity Monitor's Memory column.
+
+**How do I unload an Ollama model to free memory?**
+Click the eject button next to it in RAMTach, or use **Unload all** / **Free memory now**. In a
+terminal, `ollama stop <model>` does the same. In LM Studio, use `lms unload` or RAMTach's
+eject button.
+
+**Does unloading a model lose anything?**
+Only its current context (the conversation it has in memory). The model files stay on disk,
+and the next prompt loads the model again.
+
+**Will RAMTach unload models on its own?**
+Yes, if Auto-guard is on (it is by default). When RAM use passes your redline (90% by default)
+or macOS reports critical memory pressure, RAMTach unloads AI models and sends a notification.
+You can change the threshold or turn it off in Settings.
+
+**Does RAMTach send any data online?**
+No. It only talks to Ollama and LM Studio on `localhost`.
+
+**Which AI apps does it detect?**
+Ollama, LM Studio, llama.cpp, MLX, Jan, GPT4All, ComfyUI and more. You can add any other app
+by its process name under Settings → AI app names.
+
 ## Notes
 
 - **Why the app isn't sandboxed:** reading other apps' memory isn't allowed from a sandbox. The
@@ -92,6 +126,12 @@ app (without the widget) into `build/RAMTach.app`. Widgets need full Xcode and a
   those counted.
 - **Widget blank or says "Open RAMTach":** the menu bar app must be running. If it stays blank,
   check that both targets list the same App Group in *Signing & Capabilities*.
+
+## Renamed from RAM Watch
+
+Bundle IDs and the App Group are unchanged, so an existing install
+keeps its settings, widget and Launch at login. `scripts/install.sh` removes the old
+`/Applications/RAM Watch.app`.
 
 ## Files
 
