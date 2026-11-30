@@ -6,8 +6,7 @@ redline. RAMTach shows how hard you're revving and lets you ease off before your
 A small macOS app for keeping an eye on memory while you run local AI models. Everything stays
 on your Mac: it only talks to `localhost` and makes no network requests to the outside world.
 
-<img width="1629" height="961" alt="image" src="https://github.com/user-attachments/assets/884bf56c-9d8f-4d2b-9069-f83caf7df1b7" />
-
+<img width="1638" height="961" alt="image" src="https://github.com/user-attachments/assets/df34e43d-3d93-4544-85d7-55000a3107b8" />
 
 
 ## What it does
