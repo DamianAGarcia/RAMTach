@@ -37,6 +37,20 @@ the AI share, top apps, and an **Unload AI** button that works right from the de
 **Live panel.** A small window that floats above your other windows and updates every 3 seconds.
 Widgets only refresh every minute or so; the panel is live.
 
+## Download
+
+Get **`RAMTach-1.0.zip`** from the [latest release](https://github.com/DamianAGarcia/RAMTach/releases/latest).
+It's a universal app (Apple Silicon and Intel) for macOS 15 or newer.
+
+1. Unzip it and drag **RAMTach.app** to your Applications folder.
+2. Open it. The app is signed but not notarized by Apple, so the first time macOS says it
+   can't check it. Click **Done**, then go to **System Settings → Privacy & Security**,
+   scroll down and click **Open Anyway** next to RAMTach. You only do this once.
+3. The tach icon appears in your menu bar. To add the widget, right-click your desktop,
+   choose **Edit Widgets** and search for "RAMTach".
+
+Prefer to build it yourself? Follow the steps below.
+
 ## Build it (about 5 minutes)
 
 **Using an AI coding agent?** Ask it to "set up RAMTach". Claude Code picks up the
