@@ -13,7 +13,8 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             UsageBar(total: state.system.total, used: state.system.used,
-                     ai: state.aiBytes, pressure: state.system.pressure)
+                     ai: state.aiBytes, pressure: state.system.pressure,
+                     redline: state.guardThreshold)
             stats
             Divider()
             aiSection
@@ -48,9 +49,9 @@ struct DashboardView: View {
     private var stats: some View {
         HStack(spacing: 16) {
             stat("Used", "\(formatBytes(state.system.used)) of \(formatBytes(state.system.total))")
-            stat("Local AI", formatBytes(state.aiBytes), color: .purple)
+            stat("Local AI", formatBytes(state.aiBytes), color: Tach.ai)
             stat("Swap", formatBytes(state.system.swapUsed),
-                 color: state.system.swapUsed > (2 << 30) ? .orange : .secondary)
+                 color: state.system.swapUsed > (2 << 30) ? Tach.caution : .secondary)
         }
     }
 
@@ -98,7 +99,7 @@ struct DashboardView: View {
                 note("No local AI apps detected.")
             } else {
                 ForEach(state.aiGroups) { group in
-                    AppRow(group: group, total: state.system.total, tint: .purple) { force in
+                    AppRow(group: group, total: state.system.total, tint: Tach.ai) { force in
                         state.quit(group, force: force)
                     }
                 }
@@ -181,7 +182,7 @@ struct DashboardView: View {
 
     private func modelRow(name: String, detail: String, unload: @escaping () -> Void) -> some View {
         HStack {
-            Image(systemName: "cpu").foregroundStyle(.purple)
+            Image(systemName: "cpu").foregroundStyle(Tach.ai)
             VStack(alignment: .leading, spacing: 0) {
                 Text(name).lineLimit(1)
                 Text(detail).font(.caption2).foregroundStyle(.secondary)
@@ -256,19 +257,43 @@ struct UsageBar: View {
     let used: UInt64
     let ai: UInt64
     let pressure: PressureLevel
+    let redline: Double
 
     var body: some View {
+        VStack(spacing: 2) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                let usedWidth = width * fraction(used)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    // Redline zone: from the auto-unload threshold to full.
+                    Rectangle().fill(Tach.redline.opacity(0.3))
+                        .frame(width: width * (1 - redline))
+                        .offset(x: width * redline)
+                    Capsule().fill(Tach.zoneColor(used: fraction(used), redline: redline, pressure: pressure).gradient)
+                        .frame(width: usedWidth)
+                    Capsule().fill(Tach.ai.gradient).frame(width: min(usedWidth, width * fraction(ai)))
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 10)
+            ticks
+        }
+        .help("Orange: local AI. Red zone: redline (auto-unload threshold).")
+    }
+
+    /// Tach-style tick marks every 10%, longer at 0/50/100, red inside the redline zone.
+    private var ticks: some View {
         GeometryReader { geo in
-            let width = geo.size.width
-            let usedWidth = width * fraction(used)
-            ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
-                Capsule().fill(pressure.color.gradient).frame(width: usedWidth)
-                Capsule().fill(Color.purple.gradient).frame(width: min(usedWidth, width * fraction(ai)))
+            ForEach(0...10, id: \.self) { i in
+                let f = Double(i) / 10
+                Rectangle()
+                    .fill(f >= redline - 0.001 ? Tach.redline : Color.secondary.opacity(0.6))
+                    .frame(width: 1, height: i % 5 == 0 ? 5 : 3)
+                    .offset(x: min(geo.size.width - 1, geo.size.width * f))
             }
         }
-        .frame(height: 10)
-        .help("Purple: local AI. Colored: everything else in use.")
+        .frame(height: 5)
     }
 
     private func fraction(_ value: UInt64) -> Double {

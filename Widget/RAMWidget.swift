@@ -26,7 +26,7 @@ struct RAMProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<RAMEntry>) -> Void) {
         let now = current(preview: false)
         var entries = [now]
-        // If the app stops sending data, flip to "Open RAM Watch" right when the snapshot
+        // If the app stops sending data, flip to "Open RAMTach" right when the snapshot
         // turns stale instead of waiting for the next 5-minute reload.
         let staleAt = now.snapshot.date.addingTimeInterval(RAMEntry.staleAfter)
         if !now.isPlaceholder, staleAt > now.date {
@@ -62,9 +62,9 @@ struct RAMWidgetView: View {
 
     private var small: some View {
         VStack(spacing: 6) {
-            Ring(used: s.usedFraction, ai: s.aiFraction, color: s.pressure.color)
+            TachGauge(used: s.usedFraction, ai: s.aiFraction, redline: s.redline ?? Tach.defaultRedline, pressure: s.pressure)
                 .frame(width: 78, height: 78)
-            Text("AI \(formatBytes(s.aiBytes))").font(.caption.weight(.semibold)).foregroundStyle(.purple)
+            Text("AI \(formatBytes(s.aiBytes))").font(.caption.weight(.semibold)).foregroundStyle(Tach.ai)
             footer
         }
     }
@@ -72,14 +72,14 @@ struct RAMWidgetView: View {
     private func wide(rows: Int) -> some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(spacing: 6) {
-                Ring(used: s.usedFraction, ai: s.aiFraction, color: s.pressure.color)
+                TachGauge(used: s.usedFraction, ai: s.aiFraction, redline: s.redline ?? Tach.defaultRedline, pressure: s.pressure)
                     .frame(width: 84, height: 84)
                 Text("\(formatBytes(s.usedBytes)) / \(formatBytes(s.totalBytes))")
                     .font(.caption2).foregroundStyle(.secondary)
                 Button(intent: UnloadAllModelsIntent()) {
                     Label("Unload AI", systemImage: "eject.fill").font(.caption)
                 }
-                .tint(.purple)
+                .tint(Tach.ai)
                 .disabled(s.loadedModels.isEmpty)
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -91,7 +91,7 @@ struct RAMWidgetView: View {
                 }
                 ForEach(s.topApps.prefix(rows)) { app in
                     HStack {
-                        Circle().fill(app.isAI ? Color.purple : Color.blue).frame(width: 6, height: 6)
+                        Circle().fill(app.isAI ? Tach.ai : Color.blue).frame(width: 6, height: 6)
                         Text(app.name).font(.caption).lineLimit(1)
                         Spacer()
                         Text(formatBytes(app.bytes)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -99,7 +99,7 @@ struct RAMWidgetView: View {
                 }
                 if !s.loadedModels.isEmpty {
                     Text("Loaded: " + s.loadedModels.joined(separator: ", "))
-                        .font(.caption2).foregroundStyle(.purple).lineLimit(2)
+                        .font(.caption2).foregroundStyle(Tach.ai).lineLimit(2)
                 }
             }
         }
@@ -108,34 +108,12 @@ struct RAMWidgetView: View {
     private var footer: some View {
         Group {
             if isStale {
-                Text("Open RAM Watch")
+                Text("Open RAMTach")
             } else {
                 Text(s.date, style: .relative) + Text(" ago")
             }
         }
         .font(.caption2).foregroundStyle(.tertiary)
-    }
-}
-
-struct Ring: View {
-    let used: Double
-    let ai: Double
-    let color: Color
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.quaternary, lineWidth: 9)
-            Circle().trim(from: 0, to: used)
-                .stroke(color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Circle().trim(from: 0, to: min(ai, used))
-                .stroke(Color.purple, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 0) {
-                Text("\(Int(used * 100))%").font(.title3.bold().monospacedDigit())
-                Text("RAM").font(.caption2).foregroundStyle(.secondary)
-            }
-        }
     }
 }
 
@@ -145,13 +123,13 @@ struct RAMWidget: Widget {
             RAMWidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("RAM Watch")
-        .description("See how much memory local AI models and apps are using.")
+        .configurationDisplayName("RAMTach")
+        .description("A tachometer for your RAM: see how hard local AI is pushing toward redline.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 @main
-struct RAMWatchWidgetBundle: WidgetBundle {
+struct RAMTachWidgetBundle: WidgetBundle {
     var body: some Widget { RAMWidget() }
 }

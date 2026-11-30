@@ -10,8 +10,8 @@ enum PressureLevel: String, Codable {
     var color: Color {
         switch self {
         case .normal: return .green
-        case .warning: return .orange
-        case .critical: return .red
+        case .warning: return Tach.caution
+        case .critical: return Tach.redline
         }
     }
 
@@ -42,6 +42,8 @@ struct MemorySnapshot: Codable {
     var aiBytes: UInt64
     var topApps: [AppMemoryEntry]
     var loadedModels: [String]
+    /// The user's auto-unload threshold, drawn as the redline. Optional so older snapshots decode.
+    var redline: Double? = nil
 
     var usedFraction: Double {
         totalBytes == 0 ? 0 : min(1, Double(usedBytes) / Double(totalBytes))

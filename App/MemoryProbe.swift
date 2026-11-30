@@ -32,10 +32,10 @@ struct ProcessGroup: Identifiable {
 
     private static let protectedNames: Set<String> = [
         "Finder", "Dock", "WindowServer", "WindowServer (display)", "loginwindow",
-        "SystemUIServer", "ControlCenter", "RAM Watch",
+        "SystemUIServer", "ControlCenter", "RAMTach", "RAM Watch",
     ]
 
-    /// Whether RAM Watch will quit this group at all. Enforced in AppState.quit too,
+    /// Whether RAMTach will quit this group at all. Enforced in AppState.quit too,
     /// not just by hiding buttons.
     var canQuit: Bool { !isSystem && !Self.protectedNames.contains(name) }
 }

@@ -1,11 +1,11 @@
 ---
-name: setup-ram-watch
-description: Set up RAM Watch (macOS menu bar memory monitor + desktop widget for local AI models) on the user's Mac — prerequisites, signing, build, install to /Applications, widget, and troubleshooting. Use when the user asks to install, build, set up, update, or fix RAM Watch or its widget.
+name: setup-ramtach
+description: Set up RAMTach (macOS menu bar memory monitor + desktop widget for local AI models) on the user's Mac — prerequisites, signing, build, install to /Applications, widget, and troubleshooting. Use when the user asks to install, build, set up, update, or fix RAMTach (formerly RAMTach) or its widget.
 ---
 
-# Set up RAM Watch
+# Set up RAMTach
 
-Goal: `/Applications/RAM Watch.app` running, its desktop widget showing live numbers, and
+Goal: `/Applications/RAMTach.app` running, its desktop widget showing live numbers, and
 Launch at login on. Most of it is automated by `scripts/install.sh`. Your job is to get the
 prerequisites in place, run it, and walk the user through the few steps only they can do.
 
@@ -43,7 +43,7 @@ security find-identity -v -p codesigning | grep "Apple Development"
    Development**. A free Apple ID works.
 
 If the user can't or won't install Xcode, offer the fallback: `./build-cli.sh` builds the
-menu bar app only (no widget) with just the Command Line Tools, into `build/RAM Watch.app`.
+menu bar app only (no widget) with just the Command Line Tools, into `build/RAMTach.app`.
 
 ## 3. Build and install
 
@@ -55,19 +55,19 @@ scripts/install.sh            # detects the team ID; prefix defaults to com.<use
 
 Options: `--team ABCDE12345` if several teams are found, `--prefix com.something` for a
 custom bundle ID prefix. The script writes `project.local.yml` (gitignored, holds the
-user's IDs), builds Release, replaces `/Applications/RAM Watch.app`, makes sure macOS only
+user's IDs), builds Release, replaces `/Applications/RAMTach.app`, makes sure macOS only
 knows about the installed copy's widget, launches it, and verifies.
 
 Exit codes: `0` all good · `2` missing prerequisite (message says which) · `3` build or
 copy failed (errors printed, full log in `build/xcodebuild.log`) · `4` installed but not
 fully verified (often just timing, so wait a minute and run the Verify checks).
 
-The script quits any running RAM Watch first. That's expected.
+The script quits any running RAMTach first. That's expected.
 
 ## 4. Steps for the user
 
 - **Add the widget** *(user)*: right-click the desktop → **Edit Widgets** → search
-  "RAM Watch" → drag a size onto the desktop.
+  "RAMTach" → drag a size onto the desktop.
 - **Launch at login** *(user)*: menu bar icon (chip + %) → **Settings** → **Launch at login**.
 - Optional: macOS may ask to allow notifications. Allowing lets auto-guard report when it
   unloads models.
@@ -75,7 +75,7 @@ The script quits any running RAM Watch first. That's expected.
 ## Verify
 
 ```bash
-pgrep -fl "RAM Watch.app/Contents/MacOS"            # exactly one, from /Applications
+pgrep -fl "RAMTach.app/Contents/MacOS"            # exactly one, from /Applications
 pluginkit -m -v -i <prefix>.ramwatch.widget          # path should be /Applications/…
 /usr/bin/log show --last 2m --info --style compact --predicate 'subsystem == "ramwatch"'
 ```
@@ -89,7 +89,7 @@ without Screen Recording permission, so ask the user what the widget shows.
 | Symptom | Cause → fix |
 |---|---|
 | Widget shows grey placeholder bars | It loaded before the app saved data, and refreshes got throttled. Check the `save ok` log. If it's there, have the user remove and re-add the widget. |
-| Widget says "Open RAM Watch" | No data for 10+ minutes: the app isn't running. Launch it and turn on Launch at login. |
+| Widget says "Open RAMTach" | No data for 10+ minutes: the app isn't running. Launch it and turn on Launch at login. |
 | Widget missing from Edit Widgets | `pluginkit` shows nothing or a build-folder path. Rerun `scripts/install.sh`. As a last resort, `killall chronod NotificationCenter` (they restart on their own). |
 | Two menu bar icons | A copy started from Xcode (⌘R) is also running. Have the user press Stop in Xcode. A copy paused in Xcode's debugger ignores `kill`. |
 | Signing errors in the build log | No certificate or wrong team: redo step 2.4, or pass `--team`. |

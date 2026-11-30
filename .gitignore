@@ -6,8 +6,8 @@ DerivedData/
 *.xcodeproj/
 App/Info.plist
 Widget/Info.plist
-App/RAMWatch.entitlements
-Widget/RAMWatchWidget.entitlements
+App/RAMTach.entitlements
+Widget/RAMTachWidget.entitlements
 
 # Xcode / macOS clutter
 xcuserdata/

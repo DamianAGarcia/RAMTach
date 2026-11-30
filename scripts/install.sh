@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds RAM Watch (app + desktop widget), installs it to /Applications and launches it.
+# Builds RAMTach (app + desktop widget), installs it to /Applications and launches it.
 #
 #   scripts/install.sh [--team TEAMID] [--prefix com.yourname]
 #
@@ -61,20 +61,28 @@ xcodegen generate --spec project.local.yml >/dev/null || fail "xcodegen failed."
 # --- Build ------------------------------------------------------------------------------
 say "Building (this takes a minute)…"
 LOG="build/xcodebuild.log"; mkdir -p build
-if ! xcodebuild -project RAMWatch.xcodeproj -scheme RAMWatch -configuration Release \
+if ! xcodebuild -project RAMTach.xcodeproj -scheme RAMTach -configuration Release \
       -derivedDataPath build/dd -allowProvisioningUpdates build >"$LOG" 2>&1; then
   grep -E "error:" "$LOG" | head -15 >&2
   fail "Build failed. Full log: $LOG" 3
 fi
-BUILT="$PWD/build/dd/Build/Products/Release/RAM Watch.app"
+BUILT="$PWD/build/dd/Build/Products/Release/RAMTach.app"
 
 # --- Install ----------------------------------------------------------------------------
-DEST="/Applications/RAM Watch.app"
+DEST="/Applications/RAMTach.app"
+OLD="/Applications/RAM Watch.app"   # the app's name before it became RAMTach
 LSR=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 say "Installing to $DEST"
+pkill -f "RAMTach.app/Contents/MacOS/RAMTach" 2>/dev/null
 pkill -f "RAM Watch.app/Contents/MacOS/RAM Watch" 2>/dev/null
+pkill -f "RAMTachWidget.appex" 2>/dev/null
 pkill -f "RAMWatchWidget.appex" 2>/dev/null
 sleep 1
+# Same bundle ID as RAMTach: remove the old copy so macOS has only one app and one widget.
+if [[ -d "$OLD" ]]; then
+  "$LSR" -u "$OLD" >/dev/null 2>&1
+  rm -rf "$OLD" && say "Removed the old $OLD"
+fi
 rm -rf "$DEST" && ditto "$BUILT" "$DEST" || fail "Couldn't copy the app to /Applications." 3
 # Only the installed copy should provide the widget, or macOS may pick a build-folder copy.
 "$LSR" -u "$BUILT" >/dev/null 2>&1
@@ -84,8 +92,8 @@ open "$DEST"
 # --- Verify -----------------------------------------------------------------------------
 sleep 6
 ok=1
-pgrep -f "$DEST/Contents/MacOS/RAM Watch" >/dev/null && say "App is running." || { print -u2 "App isn't running."; ok=0; }
-pluginkit -m -v -i "$PREFIX.ramwatch.widget" 2>/dev/null | grep -q "/Applications/RAM Watch.app" \
+pgrep -f "$DEST/Contents/MacOS/RAMTach" >/dev/null && say "App is running." || { print -u2 "App isn't running."; ok=0; }
+pluginkit -m -v -i "$PREFIX.ramwatch.widget" 2>/dev/null | grep -q "/Applications/RAMTach.app" \
   && say "Widget is registered." || { print -u2 "Widget isn't registered yet."; ok=0; }
 # Use /usr/bin/log: zsh has a builtin called `log`.
 /usr/bin/log show --last 1m --info --style compact --predicate 'subsystem == "ramwatch"' 2>/dev/null \
@@ -93,4 +101,4 @@ pluginkit -m -v -i "$PREFIX.ramwatch.widget" 2>/dev/null | grep -q "/Application
   || { print -u2 "No widget data saved yet (check again in a minute)."; ok=0; }
 
 (( ok )) || exit 4
-say "Done. Add the widget: right-click the desktop > Edit Widgets > search \"RAM Watch\"."
+say "Done. Add the widget: right-click the desktop > Edit Widgets > search \"RAMTach\"."

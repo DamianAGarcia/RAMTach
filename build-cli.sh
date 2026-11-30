@@ -4,23 +4,23 @@
 set -euo pipefail
 cd "${0:A:h}"
 
-APP="build/RAM Watch.app"
+APP="build/RAMTach.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 
 swiftc -parse-as-library -O -swift-version 5 \
   -target "$(uname -m)-apple-macos15.0" -sdk "$(xcrun --show-sdk-path)" \
-  App/*.swift Shared/*.swift -o "$APP/Contents/MacOS/RAMWatch"
+  App/*.swift Shared/*.swift -o "$APP/Contents/MacOS/RAMTach"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>RAMWatch</string>
+  <key>CFBundleExecutable</key><string>RAMTach</string>
   <key>CFBundleIdentifier</key><string>com.yourname.ramwatch</string>
-  <key>CFBundleName</key><string>RAM Watch</string>
-  <key>CFBundleDisplayName</key><string>RAM Watch</string>
+  <key>CFBundleName</key><string>RAMTach</string>
+  <key>CFBundleDisplayName</key><string>RAMTach</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>

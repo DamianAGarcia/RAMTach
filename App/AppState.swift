@@ -120,7 +120,7 @@ final class AppState: ObservableObject {
         let count = await unloadModelsQuietly()
         guard count > 0 else { return }
         notify(title: "Memory running low",
-               body: "RAM Watch unloaded \(count) local AI model\(count == 1 ? "" : "s") to keep your Mac responsive.")
+               body: "RAMTach unloaded \(count) local AI model\(count == 1 ? "" : "s") to ease off before redline.")
         scheduleRefresh()
     }
 
@@ -152,7 +152,7 @@ final class AppState: ObservableObject {
 
     func quit(_ group: ProcessGroup, force: Bool) {
         guard group.canQuit else {
-            show("\(group.name) is protected and can't be quit from RAM Watch.")
+            show("\(group.name) is protected and can't be quit from RAMTach.")
             return
         }
         if let path = group.bundlePath,
@@ -251,7 +251,8 @@ final class AppState: ObservableObject {
         SharedStore.save(MemorySnapshot(
             date: .now, totalBytes: system.total, usedBytes: system.used,
             swapUsedBytes: system.swapUsed, pressure: system.pressure, aiBytes: aiBytes,
-            topApps: Array(top), loadedModels: ollamaModels.map(\.name) + ollamaUnreadableNames + lmStudioModels))
+            topApps: Array(top), loadedModels: ollamaModels.map(\.name) + ollamaUnreadableNames + lmStudioModels,
+            redline: guardThreshold))
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

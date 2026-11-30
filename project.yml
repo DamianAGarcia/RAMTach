@@ -1,6 +1,6 @@
 # Generate the Xcode project with:  brew install xcodegen && xcodegen generate
 # Change "com.yourname" below to anything unique to you (e.g. com.janedoe).
-name: RAMWatch
+name: RAMTach
 options:
   bundleIdPrefix: com.yourname
   deploymentTarget:
@@ -15,45 +15,45 @@ settings:
     APP_GROUP_ID: "$(TeamIdentifierPrefix)com.yourname.ramwatch"
 
 targets:
-  RAMWatch:
+  RAMTach:
     type: application
     platform: macOS
     sources: [App, Shared]
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: RAM Watch
+        CFBundleDisplayName: RAMTach
         LSUIElement: true                 # menu bar app, no Dock icon
         AppGroupID: $(APP_GROUP_ID)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true   # talk to Ollama / LM Studio on localhost
     entitlements:
-      path: App/RAMWatch.entitlements
+      path: App/RAMTach.entitlements
       properties:
         com.apple.security.app-sandbox: false   # needed to read other apps' memory
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
     dependencies:
-      - target: RAMWatchWidget
+      - target: RAMTachWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.ramwatch
-        PRODUCT_NAME: RAM Watch
+        PRODUCT_NAME: RAMTach
 
-  RAMWatchWidget:
+  RAMTachWidget:
     type: app-extension
     platform: macOS
     sources: [Widget, Shared]
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: RAM Watch
+        CFBundleDisplayName: RAMTach
         AppGroupID: $(APP_GROUP_ID)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
-      path: Widget/RAMWatchWidget.entitlements
+      path: Widget/RAMTachWidget.entitlements
       properties:
         com.apple.security.app-sandbox: true    # widgets must be sandboxed
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
